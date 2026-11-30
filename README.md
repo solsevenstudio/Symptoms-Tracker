@@ -3,6 +3,10 @@
 A private daily log. One entry a day, saved on the device first, then kept the same on every
 device you sign in on.
 
+The original page (`index.html`) is left exactly as it was. The new, syncing version lives in
+`next/` and runs beside it at its own address, with its own storage, until it has been checked
+against the original.
+
 ## Turning on sync, once
 
 1. In Supabase, create a project for your personal apps (not the Race HQ one). Region: London.
@@ -10,10 +14,10 @@ device you sign in on.
 3. Authentication, Users, Add user: your email and a password, with Auto Confirm User ticked.
 4. Authentication, Sign In / Providers: turn off "Allow new users to sign up".
 5. Authentication, URL Configuration: add this app's address to Redirect URLs.
-6. Project Settings, API: copy the Project URL and the publishable key into `config.js`.
+6. Project Settings, API: copy the Project URL and the publishable key into `next/config.js`.
 
 Then open the app, Data, Sync across devices, and sign in. Do the phone that holds your log first.
-With `config.js` empty the log works as before, on one device only.
+With `next/config.js` empty the new version works on one device only.
 
 ## Putting it on a home screen or Dock
 

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Log">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Daily Log</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0e0e0e; --surface:#161616; --card:#1e1e1e; --border:#2a2a2a;
+    --accent:#E05A00; --accent-dim:rgba(224,90,0,.15);
+    --text:#e8e8e8; --muted:#666;
+    --good:#4a7c59; --warn:#c49a3c; --bad:#b84a4a;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+    font-weight:300;min-height:100vh;padding:24px 16px calc(60px + env(safe-area-inset-bottom))}
+  header{max-width:480px;margin:0 auto 20px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+  .eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  h1{font-family:'DM Serif Display',serif;font-size:28px;font-weight:400;line-height:1.1}
+  .subtitle{margin-top:6px;font-size:13px;color:var(--muted)}
+  main{max-width:480px;margin:0 auto}
+
+  .backup-warn{background:rgba(224,90,0,.12);border:1px solid var(--accent);
+    border-radius:10px;padding:11px 14px;margin-bottom:16px;font-size:13px;line-height:1.45}
+  .backup-warn strong{font-weight:600}
+  .backup-warn button{background:var(--accent);border:none;border-radius:7px;color:#fff;
+    font-family:inherit;font-size:12.5px;font-weight:500;padding:7px 13px;margin-top:9px;cursor:pointer}
+
+  .tabs{display:flex;gap:2px;margin-bottom:22px;background:var(--surface);border-radius:8px;padding:3px}
+  .tab-btn{flex:1;background:none;border:none;color:var(--muted);font-family:inherit;
+    font-size:12.5px;font-weight:400;padding:8px 2px;border-radius:6px;cursor:pointer;transition:all .15s}
+  .tab-btn.active{background:var(--card);color:var(--text)}
+  .tab-panel{display:none}.tab-panel.active{display:block}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+  .card-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+
+  .scale{display:flex;gap:6px}
+  .scale-btn{flex:1;aspect-ratio:1;background:var(--surface);border:1px solid var(--border);
+    border-radius:8px;color:var(--muted);font-family:inherit;font-size:15px;font-weight:500;
+    cursor:pointer;transition:all .12s}
+  .scale-btn.selected-0,.scale-btn.selected-1{background:var(--good);border-color:var(--good);color:#fff}
+  .scale-btn.selected-2,.scale-btn.selected-3{background:var(--warn);border-color:var(--warn);color:#fff}
+  .scale-btn.selected-4,.scale-btn.selected-5{background:var(--bad);border-color:var(--bad);color:#fff}
+
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+    padding:6px 14px;font-size:13px;color:var(--muted);cursor:pointer;transition:all .12s;user-select:none}
+  .pill.active{background:var(--accent-dim);border-color:var(--accent);color:var(--text)}
+
+  textarea,input[type="date"]{width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:8px;color:var(--text);font-family:inherit;font-size:14px;font-weight:300;
+    padding:12px;outline:none;transition:border-color .12s}
+  textarea{resize:vertical;min-height:80px}
+  textarea::placeholder{color:var(--muted)}
+  textarea:focus,input[type="date"]:focus{border-color:var(--accent)}
+  input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
+
+  .save-btn{width:100%;background:var(--accent);border:none;border-radius:10px;color:#fff;
+    font-family:inherit;font-size:15px;font-weight:500;padding:14px;cursor:pointer;margin-top:4px}
+  .ghost-btn{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font-family:inherit;font-size:13.5px;padding:12px;cursor:pointer;margin-top:9px}
+  .ghost-btn:active{border-color:var(--accent)}
+  .danger{color:var(--bad)}
+
+  .sync-line{margin-top:8px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .sync-dot.ok{background:var(--good)}.sync-dot.wait{background:var(--warn)}.sync-dot.bad{background:var(--bad)}
+  .sync-form input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    color:var(--text);font-family:inherit;font-size:16px;font-weight:300;padding:12px;outline:none;margin-top:9px}
+  .sync-form input:focus{border-color:var(--accent)}
+  .sync-err{color:var(--bad);font-size:13px;margin-top:9px;line-height:1.45}
+  .linkish{background:none;border:none;color:var(--muted);font-family:inherit;font-size:12.5px;
+    text-decoration:underline;padding:12px 0 0;cursor:pointer}
+
+  .toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;
+    transform:translateX(-50%) translateY(90px);background:var(--card);border:1px solid var(--border);
+    border-radius:10px;padding:12px 20px;font-size:13px;transition:transform .25s ease;z-index:100;white-space:nowrap}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  .history-empty{text-align:center;color:var(--muted);font-size:14px;padding:48px 0}
+  .entry{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+  .entry-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .entry-date{font-size:12px;letter-spacing:.08em;color:var(--muted)}
+  .entry-score{display:flex;align-items:center;gap:6px;font-size:13px}
+  .score-dot{width:10px;height:10px;border-radius:50%}
+  .dot-0,.dot-1{background:var(--good)}.dot-2,.dot-3{background:var(--warn)}.dot-4,.dot-5{background:var(--bad)}
+  .entry-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+    font-size:11px;padding:3px 10px;color:var(--muted)}
+  .entry-note{font-size:13px;color:#aaa;line-height:1.5;border-top:1px solid var(--border);padding-top:8px;margin-top:4px}
+  .delete-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;
+    padding:0 0 0 6px;line-height:1}
+
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+  .stat-num{font-family:'DM Serif Display',serif;font-size:28px;color:var(--accent);line-height:1}
+  .stat-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+  .trend-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .trend-date{font-size:11px;color:var(--muted);width:76px;flex-shrink:0}
+  .trend-bar{height:8px;border-radius:4px;min-width:4px}
+  .trend-val{font-size:11px;color:var(--muted)}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;
+    flex-direction:column;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .modal-head span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .modal-head button{background:none;border:1px solid var(--border);color:var(--text);
+    padding:6px 14px;border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer}
+  .modal textarea{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  .modal .save-btn{margin-top:12px}
+  .hint{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Post-surgery log</div>
+  <h1>How are you feeling?</h1>
+  <div class="subtitle">Left side. Rest. Honest.</div>
+  <div class="sync-line" id="sync-line"></div>
+</header>
+
+<main>
+  <div id="backup-warn"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-p="log">Log</button>
+    <button class="tab-btn" data-p="history">History</button>
+    <button class="tab-btn" data-p="summary">Summary</button>
+    <button class="tab-btn" data-p="data">Data</button>
+  </div>
+
+  <!-- LOG -->
+  <div class="tab-panel active" id="tab-log">
+    <div class="card">
+      <div class="card-label">Date</div>
+      <input type="date" id="entry-date">
+    </div>
+    <div class="card">
+      <div class="card-label">Discomfort at rest &mdash; 0 = none, 5 = significant</div>
+      <div class="scale" id="scale-pain"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">What did you do today?</div>
+      <div class="pills" id="activity-pills"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Where were you?</div>
+      <div class="pills" id="context-pills"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">How does it feel? (optional)</div>
+      <div class="pills" id="quality-pills"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Notes (optional)</div>
+      <textarea id="entry-note" placeholder="Anything worth remembering."></textarea>
+    </div>
+    <button class="save-btn" id="save-btn">Save today's log</button>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="tab-panel" id="tab-history"><div id="history-list"></div></div>
+
+  <!-- SUMMARY -->
+  <div class="tab-panel" id="tab-summary">
+    <div class="summary-grid">
+      <div class="stat-card"><div class="stat-num" id="stat-days">0</div><div class="stat-label">Days logged</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-avg">&ndash;</div><div class="stat-label">Avg score</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-zero">0</div><div class="stat-label">Pain-free</div></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Trend &mdash; last 14 entries</div>
+      <div id="trend-bars"></div>
+    </div>
+  </div>
+
+  <!-- DATA -->
+  <div class="tab-panel" id="tab-data">
+    <div class="card" id="sync-card"></div>
+    <div class="card">
+      <div class="card-label">Back up</div>
+      <p class="hint">Copy your whole log out as CSV. Do this weekly. Paste it into an email to
+      yourself or a note, so a phone update can never take it again.</p>
+      <button class="ghost-btn" id="btn-export">Export all data</button>
+    </div>
+    <div class="card">
+      <div class="card-label">Restore</div>
+      <p class="hint">Paste a CSV backup back in. Entries merge by date, so anything already
+      logged for that day is replaced and everything else is kept.</p>
+      <button class="ghost-btn" id="btn-import">Import from CSV</button>
+    </div>
+    <div class="card">
+      <div class="card-label">Danger</div>
+      <button class="ghost-btn danger" id="btn-wipe">Delete everything</button>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script>
+// Its own storage keys, so this version never touches the original app's data on the same device.
+const KEY='dar-symptom-log-v2', BKEY='dar-symptom-lastbackup-v2';
+const ACTIVITIES=['Run','Dog walk','Mowing / garden','Swimming','Weights','Rest day','Travel / sitting long','Stress / work'];
+const CONTEXTS=['Home routine','Holiday / away','Warm climate','UK / cold'];
+const QUALITIES=['Pulling','Sharp','Burning','Dull ache','Tightness','Nothing notable'];
+const LABELS=['None','Barely there','Mild','Noticeable','Uncomfortable','Significant'];
+let selectedPain=null;
+
+function get(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function putLocal(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){toast('Could not save')}}
+function put(d){putLocal(d);if(window.DarSync)DarSync.touch()}
+// True once this log is signed in and has reached the database at least once.
+function synced(){const s=window.DarSync&&DarSync.state();return !!(s&&s.mode==='ready'&&s.last)}
+function lastBackup(){try{return localStorage.getItem(BKEY)}catch(e){return null}}
+function markBackup(){try{localStorage.setItem(BKEY,new Date().toISOString())}catch(e){}}
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
+
+function fmt(d){const[y,m,day]=d.split('-');
+  return new Date(+y,+m-1,+day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function label(n){return LABELS[n]}
+
+// build controls
+const sc=document.getElementById('scale-pain');
+for(let i=0;i<6;i++){const b=document.createElement('button');b.className='scale-btn';b.textContent=i;
+  b.onclick=()=>{selectedPain=i;[...sc.children].forEach((x,j)=>x.className='scale-btn'+(j===i?' selected-'+i:''))};
+  sc.appendChild(b)}
+function fillPills(id,arr){const w=document.getElementById(id);
+  arr.forEach(t=>{const s=document.createElement('span');s.className='pill';s.textContent=t;
+    s.onclick=()=>s.classList.toggle('active');w.appendChild(s)})}
+fillPills('activity-pills',ACTIVITIES);fillPills('context-pills',CONTEXTS);fillPills('quality-pills',QUALITIES);
+function active(id){return[...document.querySelectorAll('#'+id+' .pill.active')].map(p=>p.textContent)}
+
+document.getElementById('entry-date').value=new Date().toISOString().slice(0,10);
+
+document.getElementById('save-btn').onclick=()=>{
+  const date=document.getElementById('entry-date').value;
+  if(!date){toast('Pick a date first');return}
+  if(selectedPain===null){toast('Set a discomfort level');return}
+  const data=get();
+  const i=data.findIndex(e=>e.date===date); if(i>-1)data.splice(i,1);
+  data.push({id:Date.now(),date,pain:selectedPain,activities:active('activity-pills'),
+    context:active('context-pills'),quality:active('quality-pills'),
+    note:document.getElementById('entry-note').value.trim()});
+  data.sort((a,b)=>b.date.localeCompare(a.date)); put(data);
+  selectedPain=null;[...sc.children].forEach(b=>b.className='scale-btn');
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  document.getElementById('entry-note').value='';
+  document.getElementById('entry-date').value=new Date().toISOString().slice(0,10);
+  toast('Logged'); renderAll();
+};
+
+function del(id){put(get().filter(e=>e.id!==id));renderAll();toast('Deleted')}
+
+function renderHistory(){
+  const d=get(),el=document.getElementById('history-list');
+  if(!d.length){el.innerHTML='<div class="history-empty">Nothing logged yet.</div>';return}
+  el.innerHTML=d.map(e=>{
+    const chips=[...e.activities,...e.context,...e.quality].filter(Boolean);
+    return '<div class="entry"><div class="entry-header">'+
+      '<span class="entry-date">'+fmt(e.date)+'</span>'+
+      '<span class="entry-score"><span class="score-dot dot-'+e.pain+'"></span>'+e.pain+' &mdash; '+label(e.pain)+'</span>'+
+      '<button class="delete-btn" data-del="'+e.id+'">&times;</button></div>'+
+      (chips.length?'<div class="entry-chips">'+chips.map(c=>'<span class="chip">'+esc(c)+'</span>').join('')+'</div>':'')+
+      (e.note?'<div class="entry-note">'+esc(e.note)+'</div>':'')+'</div>';
+  }).join('');
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(+b.dataset.del));
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function renderSummary(){
+  const d=get();
+  document.getElementById('stat-days').textContent=d.length;
+  if(!d.length){document.getElementById('stat-avg').textContent='–';
+    document.getElementById('stat-zero').textContent='0';
+    document.getElementById('trend-bars').innerHTML='';return}
+  document.getElementById('stat-avg').textContent=(d.reduce((s,e)=>s+e.pain,0)/d.length).toFixed(1);
+  document.getElementById('stat-zero').textContent=d.filter(e=>e.pain===0).length;
+  const r=[...d].slice(0,14).reverse();
+  document.getElementById('trend-bars').innerHTML=r.map(e=>
+    '<div class="trend-row"><span class="trend-date">'+fmt(e.date)+'</span>'+
+    '<div class="trend-bar" style="width:'+Math.max(e.pain/5*100,4)+'%;background:'+
+    (e.pain<=1?'var(--good)':e.pain<=3?'var(--warn)':'var(--bad)')+'"></div>'+
+    '<span class="trend-val">'+e.pain+'</span></div>').join('');
+}
+
+function renderBackupWarn(){
+  const el=document.getElementById('backup-warn'), d=get();
+  if(!d.length||synced()){el.innerHTML='';return}
+  const lb=lastBackup();
+  const days=lb?Math.floor((Date.now()-new Date(lb))/86400000):null;
+  if(days!==null&&days<7){el.innerHTML='';return}
+  el.innerHTML='<div class="backup-warn"><strong>Back this up.</strong> '+
+    (lb?'Last export was '+days+' days ago.':'You have never exported this log.')+
+    ' It lives only on this phone and a system update can wipe it.'+
+    '<br><button id="warn-export">Export now</button></div>';
+  document.getElementById('warn-export').onclick=doExport;
+}
+
+function renderAll(){renderHistory();renderSummary();renderBackupWarn();}
+
+function toCSV(){
+  const rows=[['Date','Score','Label','Activities','Context','Quality','Notes']];
+  get().forEach(e=>rows.push([e.date,e.pain,label(e.pain),e.activities.join('; '),
+    e.context.join('; '),e.quality.join('; '),e.note]));
+  return rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+}
+
+function modal(title,body,actionLabel,onAction,prefill){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="modal-head"><span>'+title+'</span><button id="m-close">Close</button></div>'+
+    (body?'<p class="hint">'+body+'</p>':'')+
+    '<textarea id="m-text"></textarea>'+
+    '<button class="save-btn" id="m-act">'+actionLabel+'</button>';
+  document.body.appendChild(m);
+  const ta=m.querySelector('#m-text'); if(prefill!==undefined)ta.value=prefill;
+  m.querySelector('#m-close').onclick=()=>m.remove();
+  m.querySelector('#m-act').onclick=()=>onAction(ta,m);
+}
+
+function doExport(){
+  if(!get().length){toast('Nothing to export yet');return}
+  modal('Select all and copy','Hold in the box, Select All, then Copy. Paste it somewhere safe.',
+    'Select all',(ta)=>{ta.focus();ta.select();
+      try{document.execCommand('copy');toast('Copied')}catch(e){toast('Select and copy manually')}
+      markBackup();renderBackupWarn();},toCSV());
+}
+
+function parseCSV(text){
+  const out=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++} else q=false } else cell+=c }
+    else if(c==='"')q=true;
+    else if(c===','){row.push(cell);cell=''}
+    else if(c==='\n'){row.push(cell);out.push(row);row=[];cell=''}
+    else if(c!=='\r')cell+=c;}
+  if(cell.length||row.length){row.push(cell);out.push(row)}
+  return out.filter(r=>r.length>1);
+}
+
+function mergeRows(rows){
+  const data=get();let added=0;
+  rows.forEach(r=>{
+    const date=(r[0]||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+    const pain=parseInt(r[1],10); if(isNaN(pain)||pain<0||pain>5)return;
+    const i=data.findIndex(e=>e.date===date); if(i>-1)data.splice(i,1);
+    data.push({id:Date.now()+Math.floor(Math.random()*100000),date,pain,
+      activities:(r[3]||'').split(';').map(s=>s.trim()).filter(Boolean),
+      context:(r[4]||'').split(';').map(s=>s.trim()).filter(Boolean),
+      quality:(r[5]||'').split(';').map(s=>s.trim()).filter(Boolean),
+      note:(r[6]||'').trim()});
+    added++;});
+  data.sort((a,b)=>b.date.localeCompare(a.date)); put(data); return added;
+}
+
+document.getElementById('btn-export').onclick=doExport;
+
+document.getElementById('btn-import').onclick=()=>{
+  modal('Paste your CSV backup','Paste the whole export, header row included.','Import',(ta,m)=>{
+    const n=mergeRows(parseCSV(ta.value));
+    if(!n){toast('No valid rows found');return}
+    m.remove();renderAll();toast(n+' entries imported');},'');
+};
+
+document.getElementById('btn-wipe').onclick=()=>{
+  if(!confirm(synced()?'Delete every entry, on every device you are signed in on?':'Delete every entry? This cannot be undone.'))return;
+  put([]);renderAll();toast('All entries deleted');
+};
+
+document.querySelectorAll('.tab-btn').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('tab-'+b.dataset.p).classList.add('active');
+    if(b.dataset.p==='history')renderHistory();
+    if(b.dataset.p==='summary')renderSummary();
+  };
+});
+
+// ---------- sync across devices ----------
+function when(ms){const d=new Date(ms),now=new Date();
+  const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  return d.toDateString()===now.toDateString()?'today at '+t:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' at '+t}
+function syncSummary(s){
+  if(s.mode==='off')return['','On this device only'];
+  if(s.mode==='signedout')return['','On this device only. Sign in under Data to sync'];
+  if(s.status==='syncing')return['wait','Syncing…'];
+  if(s.status==='offline')return['wait','Offline. '+(s.pending?s.pending+' to send when you are back online':'Nothing waiting')];
+  if(s.status==='error')return['bad','Sync problem. Saved on this device'];
+  if(s.pending)return['wait',s.pending+' waiting to sync'];
+  return s.last?['ok','Synced '+when(s.last)]:['wait','Signed in'];
+}
+let syncErr='',syncBusy=false,linkSent=false;
+function renderSync(){
+  const s=DarSync.state(),sum=syncSummary(s);
+  document.getElementById('sync-line').innerHTML='<span class="sync-dot '+sum[0]+'"></span><span>'+esc(sum[1])+'</span>';
+  const el=document.getElementById('sync-card');
+  let h='<div class="card-label">Sync across devices</div>';
+  if(s.mode==='off'){
+    h+='<p class="hint">Not set up yet. Until it is, this log lives on this device only, so keep exporting it.</p>';
+  }else if(s.mode==='signedout'){
+    // Keep what has been typed if the card redraws mid-entry.
+    const em=document.getElementById('sync-email'),pw=document.getElementById('sync-pw');
+    h+='<p class="hint">Sign in and this log is saved to your private database and kept the same on your phone, Mac and anywhere else you sign in.</p>'+
+      '<form class="sync-form" id="sync-form">'+
+      '<input type="email" id="sync-email" placeholder="Email" autocomplete="username" autocapitalize="none" required value="'+esc(em?em.value:'')+'">'+
+      '<input type="password" id="sync-pw" placeholder="Password" autocomplete="current-password" value="'+esc(pw?pw.value:'')+'">'+
+      '<button class="save-btn" style="margin-top:12px" '+(syncBusy?'disabled':'')+'>'+(syncBusy?'Signing in…':'Sign in')+'</button></form>'+
+      '<button class="linkish" id="sync-link">'+(linkSent?'Link sent. Check your email':'Forgot it? Email me a sign-in link')+'</button>';
+  }else{
+    h+='<p class="hint">Signed in as '+esc(s.email)+'. '+esc(sum[1])+'.</p>'+
+      '<button class="ghost-btn" id="sync-now">Sync now</button>'+
+      '<button class="ghost-btn" id="sync-setpw">Change password</button>'+
+      '<button class="ghost-btn" id="sync-out">Sign out on this device</button>';
+  }
+  if(s.msg||syncErr)h+='<div class="sync-err">'+esc(syncErr||s.msg)+'</div>';
+  el.innerHTML=h;
+  const f=document.getElementById('sync-form');
+  if(f)f.onsubmit=async ev=>{ev.preventDefault();
+    const email=document.getElementById('sync-email').value,pw=document.getElementById('sync-pw').value;
+    if(!pw){syncErr='Enter your password, or use the email link below.';renderSync();return}
+    syncBusy=true;syncErr='';renderSync();
+    syncErr=await DarSync.signIn(email,pw);syncBusy=false;renderSync()};
+  const l=document.getElementById('sync-link');
+  if(l)l.onclick=async()=>{const email=document.getElementById('sync-email').value;
+    if(!email){syncErr='Enter your email first.';renderSync();return}
+    syncErr=await DarSync.sendLink(email);linkSent=!syncErr;renderSync()};
+  const n=document.getElementById('sync-now');if(n)n.onclick=()=>DarSync.sync();
+  const p=document.getElementById('sync-setpw');
+  if(p)p.onclick=async()=>{const v=prompt('New password, 8 characters or more');
+    if(!v)return; if(v.length<8){toast('Too short');return}
+    const e=await DarSync.setPassword(v);toast(e||'Password changed')};
+  const o=document.getElementById('sync-out');
+  if(o)o.onclick=()=>{if(confirm('Sign out? The log stays on this device and stops syncing until you sign in again.'))DarSync.signOut()};
+}
+
+renderAll();
+
+// One record per day, keyed by its date, because the log holds one entry a day.
+DarSync.start({
+  app:'symptoms',
+  read:()=>{const o={};get().forEach(e=>{o[e.date]=e});return o},
+  write:map=>{const a=Object.keys(map).map(k=>map[k]);
+    a.sort((x,y)=>y.date.localeCompare(x.date));putLocal(a);renderAll()},
+  onStatus:()=>{renderSync();renderBackupWarn()}
+});
+renderSync();
+</script>
+</body>
+</html>
