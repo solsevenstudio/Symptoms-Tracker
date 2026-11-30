@@ -182,7 +182,10 @@ function diary(today) {
 // ---------- recovery and training: what Follow The Bear holds ----------
 function bear(today) {
   var from = add(today, -48);
-  return rows(recs('follow-the-bear').gte('id', 'day:' + from).lt('id', 'day:~').limit(1000)).then(function (rs) {
+  // Newest first by prefix, never by a text range: a database orders text by language
+  // rules, where symbols sort before digits, so an upper bound like 'day:~' matches nothing.
+  return rows(recs('follow-the-bear').like('id', 'day:%').order('id', { ascending: false }).limit(600)).then(function (rs) {
+    rs = rs.filter(function (r) { return r.id.substr(4, 10) >= from; });
     var oura = {}, run = {};
     rs.forEach(function (r) { var d = r.id.substr(4, 10), f = r.id.slice(15), v = r.data && r.data.v; if (!v) return; if (f === 'oura') oura[d] = v; else if (f === 'run' && v.type !== 'Walk') run[d] = v; });
     // recovery
@@ -232,7 +235,7 @@ function work(today) {
   var wk = monday(today), from = add(wk, -7), month = today.slice(0, 8) + '01'; if (month < from) from = month;
   var q = function (f) { return rows(f(recs('itsm')).limit(1000)); };
   return Promise.all([
-    q(function (x) { return x.gte('id', 'auto:' + from).lt('id', 'auto:~'); }),
+    rows(recs('itsm').like('id', 'auto:%').order('id', { ascending: false }).limit(70)),   // the latest 70 logged days, by prefix (see the note in bear())
     q(function (x) { return x.like('id', 'man:%').gte('data->>d', from); }),
     q(function (x) { return x.or('id.like.od:%,id.like.oe:%'); }),
     rows(recs('itsm').like('id', 'auto:%').order('id', { ascending: false }).limit(1)),
