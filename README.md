@@ -12,6 +12,11 @@ against the original.
 A signed-in shell for a separate, private tool. The shell holds no data and no names: after
 sign-in it fetches the tool and its data from the private database and runs it in a frame.
 
+## Home page (`home/`)
+
+A read-only page that shows a few numbers from each app. It never writes, and holds no data
+or names of its own: everything is fetched from the databases after sign-in.
+
 ## Turning on sync, once
 
 1. In Supabase, create a project for your personal apps (not the Race HQ one). Region: London.

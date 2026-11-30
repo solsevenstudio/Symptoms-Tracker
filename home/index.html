@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Home</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101011">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  /* One column on a phone, a grid on a desk. Each card is one app, in that app's colour. */
+  :root{--bg:#101011;--card:#19191b;--line:#2a2a2d;--text:#eceae4;--mut:#8f8c84;--dim:#5d5b56;
+    --health:#4a9c6d;--bear:#E05A00;--work:#F5BC2F;--rest:#7aa7d9;
+    --good:#4a9c6d;--warn:#d6a03a;--bad:#cf5a52}
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .wrap{max-width:1240px;margin:0 auto}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+  h1{font-size:24px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+  .sub{color:var(--mut);font-size:13px;margin-top:3px}
+  .btn{background:#202023;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12.5px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,.big:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+  .grid{display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:860px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:span 2}}
+  @media (min-width:1180px){.grid{grid-template-columns:1fr 1fr 1fr}.wide{grid-column:span 2}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 15px;min-width:0}
+  .head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .tag{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--c)}
+  .tag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:8px}
+  .head a{margin-left:auto;color:var(--mut);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .head a:hover{color:var(--text)}
+  .big-n{font-size:32px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .big-n small{font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0}
+  .row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+  .stat .k{font-size:11px;color:var(--mut);margin-bottom:1px}
+  .stat .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+  .note{color:var(--mut);font-size:12px;margin-top:10px}
+  .note.warn{color:var(--warn)}
+  .strip{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:14px}
+  .strip i{display:block;aspect-ratio:1;border-radius:4px;border:1px solid var(--line);font-style:normal;font-size:10px;line-height:1;
+    display:flex;align-items:center;justify-content:center;color:#0d0d0e;font-weight:700;font-variant-numeric:tabular-nums}
+  .strip i.g{background:var(--good);border-color:var(--good)}.strip i.w{background:var(--warn);border-color:var(--warn)}.strip i.b{background:var(--bad);border-color:var(--bad)}
+  .strip i.today{outline:2px solid var(--text);outline-offset:1px}
+  .axis{display:flex;justify-content:space-between;color:var(--dim);font-size:10.5px;margin-top:5px}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:74px;margin-top:14px}
+  .bars div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+  .bars b{display:block;width:100%;background:var(--c);border-radius:4px 4px 2px 2px;min-height:2px;opacity:.55}
+  .bars div.now b{opacity:1}
+  .bars span{font-size:10px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .list li{display:flex;gap:10px;align-items:baseline;min-width:0}
+  .list .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list .d{color:var(--mut);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .list .d.late{color:var(--bad);font-weight:600}
+  .hbar{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:10px;align-items:center;margin-top:7px;font-size:13px}
+  .hbar .track{height:9px;background:#232326;border-radius:5px;overflow:hidden}
+  .hbar .track b{display:block;height:100%;border-radius:5px;background:var(--c)}
+  .hbar .n{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12.5px}
+  .meter{height:10px;background:#232326;border-radius:6px;overflow:hidden;margin-top:10px}
+  .meter b{display:block;height:100%;background:var(--c);border-radius:6px}
+  h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:16px 0 0}
+  .empty{color:var(--mut);font-size:13px}
+  .err{color:var(--bad);font-size:12.5px;margin-top:8px}
+  form input{width:100%;background:#202023;border:1px solid var(--line);border-radius:9px;color:var(--text);font:inherit;font-size:16px;padding:11px;margin-bottom:9px}
+  .big{width:100%;background:var(--text);border:0;border-radius:9px;color:#101011;font:inherit;font-size:15px;font-weight:600;padding:12px;cursor:pointer}
+  .signin{max-width:380px;margin:8vh auto 0}
+  footer{color:var(--dim);font-size:11.5px;margin-top:18px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  footer button{background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="signin" class="signin" hidden>
+    <h1>Home</h1><p class="sub" style="margin-bottom:16px">Sign in to see your day.</p>
+    <form id="f-me"><input type="email" id="me-email" placeholder="Email" autocomplete="username" autocapitalize="none" required>
+      <input type="password" id="me-pw" placeholder="Password" autocomplete="current-password" required>
+      <button class="big">Sign in</button><div class="err" id="me-err"></div></form>
+  </div>
+  <div id="app" hidden>
+    <header><div><h1 id="hello"></h1><div class="sub" id="lede"></div></div><button class="btn" id="refresh">Refresh</button></header>
+    <div class="grid">
+      <section class="card" style="--c:var(--health)" id="c-health"></section>
+      <section class="card" style="--c:var(--rest)" id="c-rest"></section>
+      <section class="card" style="--c:var(--bear)" id="c-train"></section>
+      <section class="card" style="--c:var(--work)" id="c-work"></section>
+      <section class="card wide" style="--c:var(--bear)" id="c-hq"></section>
+    </div>
+    <footer><span id="stamp"></span><button id="out">Sign out</button></footer>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+// This page only reads. It asks each app's database for the few numbers it shows and
+// never writes anything back. No names or figures live in this file.
+var CFG = window.DAR_CONFIG || {}, L = CFG.links || {};
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function pd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function add(s, n) { var d = pd(s); d.setDate(d.getDate() + n); return iso(d); }
+function monday(s) { var d = pd(s), k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return iso(d); }
+function short(s) { return pd(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+function dow(s) { return pd(s).toLocaleDateString('en-GB', { weekday: 'short' }); }
+function gap(a, b) { return Math.round((pd(b) - pd(a)) / 864e5); }
+function r1(n) { return Math.round(n * 10) / 10; }
+function ago(s, today) { var n = gap(s, today); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; }
+function head(name, href, label) { return '<div class="head"><span class="tag">' + name + '</span>' + (href ? '<a href="' + esc(href) + '">' + (label || 'Open') + '</a>' : '') + '</div>'; }
+function fail(id, name, href, e) { $(id).innerHTML = head(name, href) + '<div class="empty">Could not load this just now.</div><div class="err">' + esc((e && e.message) || e) + '</div>'; }
+
+if (!window.supabase || !CFG.supabaseUrl) { document.body.innerHTML = '<p style="padding:24px">Could not start. Check your connection and reload.</p>'; return; }
+var P = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+// Race HQ keeps its sign-in under its own name, so the two can never be mixed up.
+var B = CFG.hqUrl ? window.supabase.createClient(CFG.hqUrl, CFG.hqKey, { auth: { storageKey: 'home-race-hq-auth' } }) : null;
+function recs(app) { return P.from('records').select('id,data').eq('app', app).eq('deleted', false); }
+function rows(q) { return q.then(function (r) { if (r.error) throw r.error; return r.data || []; }); }
+
+// ---------- health: the daily log ----------
+function health(today) {
+  return rows(recs('symptoms').order('id', { ascending: false }).limit(90)).then(function (rs) {
+    var by = {}; rs.forEach(function (r) { if (r.data && typeof r.data.pain === 'number') by[r.id] = r.data.pain; });
+    var days = Object.keys(by).sort(), lastDay = days[days.length - 1];
+    var mean = function (from, to) { var s = 0, n = 0; for (var d = from; d <= to; d = add(d, 1)) if (d in by) { s += by[d]; n++; } return n ? s / n : null; };
+    var now7 = mean(add(today, -6), today), prev7 = mean(add(today, -13), add(today, -7));
+    var h = head('Health', L.log, today in by ? 'Open log' : 'Log today');
+    h += '<div class="row"><div><div class="big-n">' + (today in by ? by[today] + '<small> / 5 today</small>' : '<small>Not logged yet today</small>') + '</div></div>' +
+      '<div class="stat"><div class="k">Last 7 days</div><div class="v">' + (now7 == null ? '–' : r1(now7)) + '</div></div>' +
+      '<div class="stat"><div class="k">7 days before</div><div class="v">' + (prev7 == null ? '–' : r1(prev7)) + '</div></div></div>';
+    h += '<div class="strip" aria-label="Scores for the last 14 days">';
+    for (var i = 13; i >= 0; i--) { var d = add(today, -i), v = by[d]; h += '<i class="' + (v == null ? '' : v <= 1 ? 'g' : v <= 3 ? 'w' : 'b') + (i === 0 ? ' today' : '') + '" title="' + esc(short(d)) + (v == null ? ': not logged' : ': ' + v) + '">' + (v == null ? '' : v) + '</i>'; }
+    h += '</div><div class="axis"><span>' + esc(short(add(today, -13))) + '</span><span>today</span></div>';
+    h += '<div class="note">' + (lastDay ? 'Last entry ' + esc(ago(lastDay, today)) + '. Scores are 0 (none) to 5.' : 'Nothing logged yet.') + '</div>';
+    $('c-health').innerHTML = h;
+  }).catch(function (e) { fail('c-health', 'Health', L.log, e); });
+}
+
+// ---------- recovery and training: what Follow The Bear holds ----------
+function bear(today) {
+  var from = add(today, -48);
+  return rows(recs('follow-the-bear').gte('id', 'day:' + from).lt('id', 'day:~').limit(1000)).then(function (rs) {
+    var oura = {}, run = {};
+    rs.forEach(function (r) { var d = r.id.substr(4, 10), f = r.id.slice(15), v = r.data && r.data.v; if (!v) return; if (f === 'oura') oura[d] = v; else if (f === 'run' && v.type !== 'Walk') run[d] = v; });
+    // recovery
+    var od = Object.keys(oura).filter(function (d) { return oura[d].readiness != null || oura[d].sleep != null; }).sort(), lo = od[od.length - 1];
+    var h = head('Recovery', L.bear);
+    if (!lo) h += '<div class="empty">No Oura numbers yet. Open Follow The Bear, connect Oura and sign in under Settings; they will appear here.</div>';
+    else {
+      var o = oura[lo];
+      h += '<div class="row"><div><div class="big-n">' + (o.readiness == null ? '–' : o.readiness) + '<small> readiness</small></div></div>' +
+        '<div class="stat"><div class="k">Sleep</div><div class="v">' + (o.sleep == null ? '–' : o.sleep) + '</div></div>' +
+        '<div class="stat"><div class="k">Resting HR</div><div class="v">' + (o.rhr == null ? '–' : o.rhr) + '</div></div></div>';
+      h += '<div class="bars" aria-label="Readiness, last 7 days">';
+      for (var i = 6; i >= 0; i--) { var d = add(today, -i), v = oura[d] && oura[d].readiness; h += '<div class="' + (i === 0 ? 'now' : '') + '"><span>' + (v == null ? '' : v) + '</span><b style="height:' + (v == null ? 0 : Math.max(4, v - 30) / 70 * 100) + '%"></b><span>' + esc(dow(d).slice(0, 2)) + '</span></div>'; }
+      h += '</div><div class="note' + (gap(lo, today) > 1 ? ' warn' : '') + '">Oura numbers from ' + esc(ago(lo, today)) + (gap(lo, today) > 1 ? '. Open Follow The Bear to refresh.' : '.') + '</div>';
+    }
+    $('c-rest').innerHTML = h;
+    // training
+    var wk = monday(today), rd = Object.keys(run).sort(), lr = rd[rd.length - 1];
+    var sum = function (from, to) { var km = 0, n = 0; rd.forEach(function (d) { if (d >= from && d <= to) { km += +run[d].km || 0; n++; } }); return { km: km, n: n }; };
+    var t = head('Training', L.bear);
+    if (!lr) t += '<div class="empty">No runs yet. Open Follow The Bear and sign in under Settings; your Strava runs will appear here.</div>';
+    else {
+      var w = sum(wk, today), lw = sum(add(wk, -7), add(wk, -1));
+      t += '<div class="row"><div><div class="big-n">' + r1(w.km) + '<small> km this week</small></div></div>' +
+        '<div class="stat"><div class="k">Runs</div><div class="v">' + w.n + '</div></div>' +
+        '<div class="stat"><div class="k">Last week</div><div class="v">' + r1(lw.km) + ' km</div></div></div>';
+      var weeks = [], max = 1; for (var k = 5; k >= 0; k--) { var s = add(wk, -7 * k), x = sum(s, add(s, 6)); weeks.push([s, x.km]); if (x.km > max) max = x.km; }
+      t += '<div class="bars" aria-label="Kilometres a week, last 6 weeks">' + weeks.map(function (x, i) { return '<div class="' + (i === 5 ? 'now' : '') + '"><span>' + r1(x[1]) + '</span><b style="height:' + (x[1] / max * 100) + '%"></b><span>' + esc(short(x[0])) + '</span></div>'; }).join('') + '</div>';
+      t += '<div class="note' + (gap(lr, today) > 4 ? ' warn' : '') + '">Last run ' + esc(ago(lr, today)) + ', ' + r1(+run[lr].km || 0) + ' km. Runs arrive when Follow The Bear is opened.</div>';
+    }
+    $('c-train').innerHTML = t;
+  }).catch(function (e) { fail('c-rest', 'Recovery', L.bear, e); fail('c-train', 'Training', L.bear, e); });
+}
+
+// ---------- work: the time tracker ----------
+// Client names live inside the tracker itself, in the database. Fetched once, then remembered for a week.
+function clientNames() {
+  try { var c = JSON.parse(localStorage.getItem('home:clients')); if (c && Date.now() - c.t < 7 * 864e5) return Promise.resolve(c.m); } catch (e) {}
+  return P.from('records').select('data').eq('app', 'itsm').eq('id', 'pkg').eq('deleted', false).limit(1).then(function (r) {
+    var m = {}, src = r.data && r.data[0] && r.data[0].data && r.data[0].data.v || '', i = src.indexOf('const CLIENTS=');
+    if (i >= 0) { var seg = src.slice(i, src.indexOf('];', i)), re = /id:\s*['"]([a-z0-9_-]+)['"][^}]*?name:\s*['"]([^'"]+)['"](?:[^}]*?colour:\s*['"]([^'"]+)['"])?/gi, x; while ((x = re.exec(seg))) m[x[1]] = { n: x[2], c: x[3] || '' }; }
+    try { if (Object.keys(m).length) localStorage.setItem('home:clients', JSON.stringify({ t: Date.now(), m: m })); } catch (e) {}
+    return m;
+  });
+}
+function work(today) {
+  var wk = monday(today), from = add(wk, -7), month = today.slice(0, 8) + '01'; if (month < from) from = month;
+  var q = function (f) { return rows(f(recs('itsm')).limit(1000)); };
+  return Promise.all([
+    q(function (x) { return x.gte('id', 'auto:' + from).lt('id', 'auto:~'); }),
+    q(function (x) { return x.like('id', 'man:%').gte('data->>d', from); }),
+    q(function (x) { return x.or('id.like.od:%,id.like.oe:%'); }),
+    rows(recs('itsm').like('id', 'auto:%').order('id', { ascending: false }).limit(1)),
+    clientNames()
+  ]).then(function (a) {
+    var del = {}, ed = {}, names = a[4] || {};
+    a[2].forEach(function (r) { if (r.id.indexOf('od:') === 0) del[r.id.slice(3)] = 1; else ed[r.id.slice(3)] = r.data.v; });
+    // Same rule the tracker uses for billing: per day and client, the higher of auto and manual.
+    var auto = {}, man = {};
+    var put = function (o, d, c, h) { o[d] = o[d] || {}; o[d][c] = (o[d][c] || 0) + (+h || 0); };
+    a[0].forEach(function (r) { var d = r.id.slice(5); (r.data.v || []).forEach(function (e) { if (del[e.id]) return; if (ed[e.id]) e = Object.assign({}, e, ed[e.id]); put(auto, d, e.client, e.hrs); }); });
+    a[1].forEach(function (r) { put(man, r.data.d, r.data.e.client, r.data.e.hrs); });
+    var total = function (f, t) { var by = {}, all = 0; for (var d = f; d <= t; d = add(d, 1)) { var A = auto[d] || {}, M = man[d] || {}; Object.keys(Object.assign({}, A, M)).forEach(function (c) { var h = Math.max(A[c] || 0, M[c] || 0); if (h > 0) { by[c] = (by[c] || 0) + h; all += h; } }); } return { by: by, all: all }; };
+    var w = total(wk, today), lw = total(add(wk, -7), add(wk, -1)), mtd = total(month, today);
+    var lastAuto = a[3][0] ? a[3][0].id.slice(5) : '';
+    var h = head('Work', L.time);
+    h += '<div class="row"><div><div class="big-n">' + r1(w.all) + '<small> h this week</small></div></div>' +
+      '<div class="stat"><div class="k">Last week</div><div class="v">' + r1(lw.all) + ' h</div></div>' +
+      '<div class="stat"><div class="k">Month to date</div><div class="v">' + r1(mtd.all) + ' h</div></div></div>';
+    var cs = Object.keys(w.by).sort(function (x, y) { return w.by[y] - w.by[x]; }), max = cs.length ? w.by[cs[0]] : 1;
+    if (!cs.length) h += '<div class="note">Nothing logged yet this week.</div>';
+    cs.slice(0, 7).forEach(function (c) { var n = names[c] || { n: c, c: '' }; h += '<div class="hbar"><span>' + esc(n.n) + '</span><span class="track"><b style="width:' + (w.by[c] / max * 100) + '%;' + (/^#[0-9a-f]{3,8}$/i.test(n.c) ? 'background:' + n.c : '') + '"></b></span><span class="n">' + r1(w.by[c]) + ' h</span></div>'; });
+    h += '<div class="note' + (lastAuto && gap(lastAuto, today) > 3 ? ' warn' : '') + '">' + (lastAuto ? 'Auto capture runs to ' + esc(short(lastAuto)) + '. ' : '') + 'Billable basis: the higher of auto and manual, per client per day.</div>';
+    $('c-work').innerHTML = h;
+  }).catch(function (e) { fail('c-work', 'Work', L.time, e); });
+}
+
+// ---------- Beartown: Race HQ, a separate database with its own sign-in ----------
+var hqErr = '';
+function hq(today) {
+  var box = $('c-hq');
+  if (!B) { box.hidden = true; return Promise.resolve(); }
+  return B.auth.getSession().then(function (s) {
+    var me = s.data && s.data.session && s.data.session.user;
+    if (!me) {
+      box.innerHTML = head('Beartown', L.hq, 'Open Race HQ') + '<div class="empty" style="margin-bottom:12px">Race HQ keeps its own sign-in. Sign in once and this fills in.</div>' +
+        '<form id="f-hq" style="max-width:360px"><input type="email" id="hq-email" placeholder="Race HQ email" autocomplete="username" autocapitalize="none" required>' +
+        '<input type="password" id="hq-pw" placeholder="Race HQ password" autocomplete="current-password" required><button class="big">Sign in to Race HQ</button><div class="err">' + esc(hqErr) + '</div></form>';
+      $('f-hq').onsubmit = function (ev) { ev.preventDefault(); B.auth.signInWithPassword({ email: $('hq-email').value.trim(), password: $('hq-pw').value }).then(function (r) { hqErr = r.error ? r.error.message : ''; hq(iso(new Date())); }); };
+      return;
+    }
+    return Promise.all([
+      B.from('items').select('id,kind,data').in('kind', ['settings', 'tasks', 'dates']).limit(2000).then(function (r) { if (r.error) throw r.error; return r.data || []; }),
+      B.from('members').select('email,name').then(function (r) { return r.data || []; })
+    ]).then(function (a) {
+      var set = {}, tasks = [], dates = [];
+      a[0].forEach(function (r) { if (r.kind === 'settings') set = Object.assign(set, r.data); else if (r.kind === 'tasks') tasks.push(r.data); else dates.push(r.data); });
+      var mine = (a[1].filter(function (m) { return (m.email || '').toLowerCase() === (me.email || '').toLowerCase(); })[0] || {}).name || '';
+      var cap = Math.max(1, Math.round(set.capacity || 100)), sold = set.sold, race = set.eventDate || '2027-05-01';
+      var open = tasks.filter(function (t) { return t.status !== 'done' && t.status !== 'parked'; }), done = tasks.filter(function (t) { return t.status === 'done'; });
+      var late = open.filter(function (t) { return t.due && t.due < today; });
+      var byDue = function (x, y) { return (x.due || '9999') < (y.due || '9999') ? -1 : 1; };
+      var my = open.filter(function (t) { return mine && t.owner === mine; }).sort(byDue);
+      var next = dates.filter(function (d) { return d.date && d.date >= today; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; });
+      var h = head('Beartown', L.hq, 'Open Race HQ');
+      h += '<div class="row"><div><div class="big-n">' + Math.max(0, gap(today, race)) + '<small> days to the first yard</small></div></div>' +
+        '<div class="stat"><div class="k">Places sold</div><div class="v">' + (sold == null ? '–' : sold + ' of ' + cap) + '</div></div>' +
+        '<div class="stat"><div class="k">Tasks done</div><div class="v">' + done.length + ' of ' + (done.length + open.length) + '</div></div>' +
+        '<div class="stat"><div class="k">Overdue</div><div class="v" style="' + (late.length ? 'color:var(--bad)' : '') + '">' + late.length + '</div></div></div>';
+      if (sold != null) h += '<div class="meter" aria-label="Places sold"><b style="width:' + Math.min(100, sold / cap * 100) + '%"></b></div>';
+      var li = function (t, d, lateOn) { return '<li><span class="t">' + esc(t) + '</span><span class="d' + (lateOn ? ' late' : '') + '">' + esc(d) + '</span></li>'; };
+      h += '<div class="grid" style="margin-top:4px;gap:0 28px"><div><h3>' + (mine ? 'Your next tasks' : 'Next tasks') + '</h3><ul class="list">' +
+        ((mine ? my : open.sort(byDue)).slice(0, 6).map(function (t) { return li(t.title || '(untitled)', t.due ? short(t.due) : 'no date', t.due && t.due < today); }).join('') || '<li class="empty">Nothing open.</li>') + '</ul></div>' +
+        '<div><h3>Key dates ahead</h3><ul class="list">' + (next.slice(0, 5).map(function (d) { return li(d.title || '(untitled)', short(d.date) + ' · ' + gap(today, d.date) + 'd'); }).join('') || '<li class="empty">None set.</li>') + '</ul></div></div>';
+      box.innerHTML = h;
+    });
+  }).catch(function (e) { fail('c-hq', 'Beartown', L.hq, e); });
+}
+
+// ---------- the page ----------
+var lastLoad = 0;
+function load() {
+  lastLoad = Date.now();
+  var now = new Date(), today = iso(now);
+  $('hello').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('lede').textContent = 'Your day, from your own apps.';
+  ['c-health', 'c-rest', 'c-train', 'c-work', 'c-hq'].forEach(function (id) { if (!$(id).innerHTML) $(id).innerHTML = '<div class="empty">Loading…</div>'; });
+  $('stamp').textContent = 'Refreshing…';
+  return Promise.all([health(today), bear(today), work(today), hq(today)]).then(function () {
+    $('stamp').textContent = 'Read at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '. This page only reads; nothing here changes your apps.';
+  });
+}
+function show(session) {
+  var inn = !!(session && session.user);
+  $('signin').hidden = inn; $('app').hidden = !inn;
+  if (inn) load();
+}
+$('f-me').onsubmit = function (ev) { ev.preventDefault(); $('me-err').textContent = '';
+  P.auth.signInWithPassword({ email: $('me-email').value.trim(), password: $('me-pw').value }).then(function (r) { if (r.error) $('me-err').textContent = r.error.message; }); };
+$('refresh').onclick = load;
+$('out').onclick = function () { if (confirm('Sign out of Home on this device?')) { P.auth.signOut(); if (B) B.auth.signOut(); } };
+var shown = null;
+P.auth.onAuthStateChange(function (ev, session) { setTimeout(function () { var k = session && session.user ? session.user.id : ''; if (k !== shown) { shown = k; show(session); } }, 0); });
+P.auth.getSession().then(function (r) { var s = r.data && r.data.session, k = s && s.user ? s.user.id : ''; if (shown === null) { shown = k; show(s); } });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && shown && Date.now() - lastLoad > 60000) load(); });
+})();
+</script>
+</body>
+</html>
