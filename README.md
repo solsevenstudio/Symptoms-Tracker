@@ -7,6 +7,11 @@ The original page (`index.html`) is left exactly as it was. The new, syncing ver
 `next/` and runs beside it at its own address, with its own storage, until it has been checked
 against the original.
 
+## Time tracker shell (`time/`)
+
+A signed-in shell for a separate, private tool. The shell holds no data and no names: after
+sign-in it fetches the tool and its data from the private database and runs it in a frame.
+
 ## Turning on sync, once
 
 1. In Supabase, create a project for your personal apps (not the Race HQ one). Region: London.

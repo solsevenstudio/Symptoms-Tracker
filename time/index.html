@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Time Tracker</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Time">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  /* A thin dark bar over the tracker, which fills the rest of the screen. */
+  :root{--ink:#141414;--bar:#141414;--line:#2c2c2c;--text:#f2f0ea;--mut:#9a968c;--amber:#F5BC2F;
+    --good:#3fa66f;--warn:#e0a020;--bad:#d9534f;--paper:#F4F3EF}
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--ink);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+  #bar{flex:none;display:flex;align-items:center;gap:10px;height:38px;background:var(--bar);border-bottom:1px solid var(--line);
+    padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+  #dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+  #dot.ok{background:var(--good)}#dot.wait{background:var(--warn)}#dot.bad{background:var(--bad)}
+  #st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--mut)}
+  .btn{background:#232323;color:var(--text);border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12.5px;
+    padding:5px 11px;cursor:pointer;white-space:nowrap}
+  .btn:focus-visible,.big:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .btn.hot{background:var(--amber);border-color:var(--amber);color:#141414;font-weight:600}
+  #stage{flex:1;min-height:0;position:relative;background:var(--paper)}
+  #frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--paper)}
+  .screen{position:absolute;inset:0;overflow:auto;background:var(--ink);display:flex;align-items:flex-start;justify-content:center;
+    padding:9vh max(20px,env(safe-area-inset-right,0px)) 40px max(20px,env(safe-area-inset-left,0px))}
+  .panel{width:100%;max-width:400px}
+  .panel h1{font-size:22px;margin:0 0 8px;font-weight:700}
+  .panel p{color:var(--mut);margin:0 0 16px}
+  .panel input[type=email],.panel input[type=password]{width:100%;background:#1e1e1e;border:1px solid var(--line);border-radius:9px;
+    color:var(--text);font:inherit;font-size:16px;padding:12px;margin-bottom:10px}
+  .big{width:100%;background:var(--amber);border:0;border-radius:9px;color:#141414;font:inherit;font-size:15px;font-weight:600;
+    padding:13px;cursor:pointer;margin-top:4px}
+  .big.ghost{background:#232323;color:var(--text);border:1px solid var(--line);font-weight:500}
+  .err{color:var(--bad);font-size:13px;margin-top:12px;min-height:1em}
+  dialog{background:#1b1b1b;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(440px,calc(100vw - 32px))}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  dialog h2{margin:0 0 4px;font-size:17px}
+  dialog .facts{color:var(--mut);font-size:12.5px;margin:0 0 14px;line-height:1.6}
+  dialog .big{margin-top:9px}
+  dialog .hint{color:var(--mut);font-size:12px;margin:6px 2px 0}
+  #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b1b1b;
+    border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-size:13px;max-width:calc(100vw - 32px);z-index:50}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span id="dot"></span><span id="st">Starting…</span>
+  <button class="btn" id="b-file" hidden>Update from Mac file</button>
+  <button class="btn" id="b-menu" hidden>Menu</button>
+</div>
+<div id="stage">
+  <iframe id="frame" title="Time tracker" hidden></iframe>
+  <div class="screen" id="screen"><div class="panel" id="panel"><p>Starting…</p></div></div>
+</div>
+
+<dialog id="menu">
+  <h2>Time Tracker</h2>
+  <p class="facts" id="facts"></p>
+  <button class="big" id="m-file">Update from tracker file</button>
+  <p class="hint">Reads the tracker file on this computer and sends what is new to every device. The file itself is never changed.</p>
+  <button class="big ghost" id="m-old">Bring in entries from the old tracker</button>
+  <p class="hint">One-off: loads the manual entries and corrections that lived in the old tracker's browser.</p>
+  <button class="big ghost" id="m-sync">Sync now</button>
+  <button class="big ghost" id="m-out">Sign out on this device</button>
+  <button class="big ghost" id="m-close">Close</button>
+</dialog>
+<input type="file" id="pick-html" accept=".html,text/html" hidden>
+<input type="file" id="pick-json" accept=".json,application/json" hidden>
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script>
+(function () {
+'use strict';
+// This page is a shell. It holds no client names, rates or hours. After sign-in it
+// fetches the tracker itself and its data from the private database and runs the
+// tracker, unchanged, in the frame below. The tracker keeps saving manual entries
+// and corrections exactly as it always has; the shell notices and syncs them.
+
+var $ = function (id) { return document.getElementById(id); };
+var K = { pkg: 'tt:pkg', auto: 'tt:auto', plan: 'tt:plan', stamp: 'tt:filestamp', loaded: 'tt:fileloaded',
+          man: 'itsm_parallel_manual', ovr: 'itsm_auto_overrides' };
+var AUTO_LINE = 'const AUTO_SEED=', PLAN_LINE = 'const FUTURE_SEED=', MAN_LINE = 'const MANUAL_SEED=';
+
+function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { toast('This device is out of storage space. Nothing was lost; tell Claude.'); return false; } }
+function json(k, d) { try { var r = get(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
+function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 4200); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function days(o) { return Object.keys(o || {}).sort(); }
+function count(o) { var n = 0; for (var d in o) n += (o[d] || []).length; return n; }
+function last(o) { var a = days(o); return a.length ? a[a.length - 1] : ''; }
+function nice(d) { if (!d) return 'none'; var p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+
+// ---------- reading the tracker file ----------
+// Finds the two big data lines by their prefix, the same way the daily sync job does,
+// and lifts them out. What is left is the tracker itself, which rarely changes.
+function parseTracker(text) {
+  if (text.indexOf(MAN_LINE) < 0 || text.indexOf('function load()') < 0) throw new Error('That does not look like the tracker file.');
+  var lines = text.split('\n'), out = { auto: null, plan: null, manualSeed: {} };
+  function body(line, prefix) { return JSON.parse(line.slice(prefix.length).replace(/\r$/, '').replace(/;\s*$/, '')); }
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i];
+    if (l.indexOf(AUTO_LINE) === 0) { out.auto = body(l, AUTO_LINE); lines[i] = AUTO_LINE + 'window.parent.__TT_AUTO||{};'; }
+    else if (l.indexOf(PLAN_LINE) === 0) { out.plan = body(l, PLAN_LINE); lines[i] = PLAN_LINE + 'window.parent.__TT_PLAN||{};'; }
+    else if (l.indexOf(MAN_LINE) === 0) { out.manualSeed = body(l, MAN_LINE); }
+  }
+  if (!out.auto || !out.plan) throw new Error('The tracker file is missing its data. It may have been part-way through being written; try again in a minute.');
+  var ok = function (o) { return o && typeof o === 'object' && !Array.isArray(o) && days(o).every(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && Array.isArray(o[d]); }); };
+  if (!ok(out.auto) || !ok(out.plan)) throw new Error('The data in that file is not in the shape expected.');
+  out.pkg = lines.join('\n');
+  return out;
+}
+
+// Applies a parsed file. Refuses a file that is older than what the app already holds,
+// unless told to go ahead: picking an old backup by mistake must not roll anything back.
+function applyTracker(p, force) {
+  var cur = json(K.auto, {}), curLast = last(cur), newLast = last(p.auto);
+  var older = curLast && (newLast < curLast || days(p.auto).length < days(cur).length);
+  if (older && !force) return { older: true, fileLast: newLast, appLast: curLast, fileDays: days(p.auto).length, appDays: days(cur).length };
+  set(K.pkg, p.pkg); set(K.auto, JSON.stringify(p.auto)); set(K.plan, JSON.stringify(p.plan));
+  // First time on this device: start manual entries from the ones built into the file,
+  // exactly as the tracker itself would.
+  if (get(K.man) === null) set(K.man, JSON.stringify(p.manualSeed));
+  set(K.loaded, String(Date.now()));
+  DarSync.touch(); render();
+  return { older: false, added: days(p.auto).filter(function (d) { return !(d in cur); }).length, last: newLast };
+}
+
+function useFile(file, silent) {
+  return file.text().then(function (text) {
+    var p = parseTracker(text), r = applyTracker(p, false);
+    if (r.older) {
+      if (silent) { fileWarn = 'The tracker file on this computer is older than the app (file to ' + nice(r.fileLast) + ', app to ' + nice(r.appLast) + '). Left alone.'; return; }
+      if (!confirm('That file is OLDER than what the app holds.\n\nFile: logged to ' + nice(r.fileLast) + ', ' + r.fileDays + ' days.\nApp: logged to ' + nice(r.appLast) + ', ' + r.appDays + ' days.\n\nUsing it would wind the app back. Use it anyway?')) return;
+      r = applyTracker(p, true);
+    }
+    fileWarn = '';
+    set(K.stamp, file.lastModified + ':' + file.size);
+    if (!silent || r.added) toast('Tracker updated. Logged to ' + nice(r.last) + (r.added ? ', ' + r.added + ' new day' + (r.added === 1 ? '' : 's') : '') + '.');
+    paint();
+  }).catch(function (e) { if (!silent) toast(e.message || String(e)); });
+}
+
+// ---------- remembering the file on the Mac ----------
+// Chrome on a computer can keep a pointer to the file, so later updates are one click,
+// or none at all once the browser has been told to always allow it.
+var canPoint = 'showOpenFilePicker' in window, fileWarn = '';
+function idb(mode, fn) {
+  return new Promise(function (res, rej) {
+    var o = indexedDB.open('tt-shell', 1);
+    o.onupgradeneeded = function () { o.result.createObjectStore('kv'); };
+    o.onerror = function () { rej(o.error); };
+    o.onsuccess = function () {
+      try { var tx = o.result.transaction('kv', mode), rq = fn(tx.objectStore('kv')); tx.oncomplete = function () { res(rq && rq.result); }; tx.onerror = function () { rej(tx.error); }; tx.onabort = function () { rej(tx.error); }; }
+      catch (e) { rej(e); }
+    };
+  });
+}
+function savedHandle() { return canPoint ? idb('readonly', function (s) { return s.get('file'); }).catch(function () { return null; }) : Promise.resolve(null); }
+function pickWithPointer() {
+  return window.showOpenFilePicker({ types: [{ description: 'Tracker file', accept: { 'text/html': ['.html'] } }] }).then(function (hs) {
+    // If the pointer cannot be remembered, still use the file this once.
+    return idb('readwrite', function (s) { return s.put(hs[0], 'file'); }).then(function () { return hs[0]; }, function () { return hs[0]; });
+  });
+}
+// Called from a click: may show the browser's permission prompt.
+function updateFromFile() {
+  if (!canPoint) { $('pick-html').value = ''; $('pick-html').click(); return; }
+  savedHandle().then(function (h) { return h || pickWithPointer(); }).then(function (h) {
+    return h.requestPermission({ mode: 'read' }).then(function (perm) {
+      if (perm !== 'granted') { toast('The browser was not allowed to read the file.'); return; }
+      return h.getFile().then(function (f) { return useFile(f, false); });
+    });
+  }).catch(function (e) {
+    if (e && e.name === 'AbortError') return;
+    // The remembered file has moved or gone: forget it and ask again next time.
+    idb('readwrite', function (s) { return s.delete('file'); }).catch(function () {});
+    toast('Could not open the remembered file. Click again and choose it.');
+  });
+}
+// Called on open and on return to the app: only reads if the browser already allows it.
+var lastQuiet = 0;
+function quietFileCheck() {
+  if (!canPoint || !get(K.pkg) || Date.now() - lastQuiet < 60000) return;
+  lastQuiet = Date.now();
+  savedHandle().then(function (h) {
+    if (!h) { fileState = 'none'; paint(); return; }
+    return h.queryPermission({ mode: 'read' }).then(function (perm) {
+      fileState = perm === 'granted' ? 'auto' : 'ask'; paint();
+      if (perm !== 'granted') return;
+      return h.getFile().then(function (f) { if (f.lastModified + ':' + f.size !== get(K.stamp)) return useFile(f, true); });
+    });
+  }).catch(function () {});
+}
+var fileState = 'none';   // none | ask | auto
+
+// ---------- one-off: the old tracker's browser-held entries ----------
+function useOldState(file) {
+  file.text().then(function (text) {
+    var b = JSON.parse(text);
+    if (!b || typeof b.manual !== 'object' || !b.overrides) throw new Error('That is not the file Claude prepared.');
+    var man = json(K.man, {}), ovr = json(K.ovr, { deleted: [], edited: {} }), have = {}, add = 0, d;
+    for (d in man) (man[d] || []).forEach(function (e) { if (e.id) have[e.id] = d; });
+    for (d in b.manual) (b.manual[d] || []).forEach(function (e) {
+      if (e.id && have[e.id]) { var arr = man[have[e.id]]; man[have[e.id]] = arr.filter(function (x) { return x.id !== e.id; }); if (!man[have[e.id]].length) delete man[have[e.id]]; }
+      else add++;
+      (man[d] = man[d] || []).push(e);
+    });
+    var del = {}; ovr.deleted.concat(b.overrides.deleted || []).forEach(function (id) { del[id] = 1; });
+    for (var id in (b.overrides.edited || {})) ovr.edited[id] = b.overrides.edited[id];
+    ovr.deleted = Object.keys(del);
+    if (!confirm('Bring in ' + count(b.manual) + ' manual entries (' + add + ' new to this app) and ' + ((b.overrides.deleted || []).length + Object.keys(b.overrides.edited || {}).length) + ' corrections to auto entries?')) return;
+    set(K.man, JSON.stringify(man)); set(K.ovr, JSON.stringify(ovr));
+    DarSync.touch(); render(); toast('Brought in. Check the totals against the old tracker.');
+  }).catch(function (e) { toast(e.message || String(e)); });
+}
+
+// ---------- what the database holds, as records ----------
+// auto:DATE and plan:DATE come from the tracker file. man:ID is one manual entry,
+// od:ID an auto entry removed, oe:ID an auto entry corrected. pkg is the tracker itself.
+function read() {
+  var o = {}, pkg = get(K.pkg), auto = json(K.auto, {}), plan = json(K.plan, {}), man = json(K.man, null), ovr = json(K.ovr, null), d;
+  if (pkg) o.pkg = { v: pkg };
+  for (d in auto) o['auto:' + d] = { v: auto[d] };
+  for (d in plan) o['plan:' + d] = { v: plan[d] };
+  if (man) for (d in man) (man[d] || []).forEach(function (e, i) { o['man:' + (e.id || d + '-' + i)] = { d: d, i: i, e: e }; });
+  if (ovr) {
+    (ovr.deleted || []).forEach(function (id) { o['od:' + id] = { v: 1 }; });
+    for (var id in (ovr.edited || {})) o['oe:' + id] = { v: ovr.edited[id] };
+  }
+  return o;
+}
+function write(map) {
+  var auto = {}, plan = {}, rows = [], ovr = { deleted: [], edited: {} }, pkg = null, anyMan = false, id;
+  for (id in map) {
+    var r = map[id];
+    if (id === 'pkg') pkg = r.v;
+    else if (id.indexOf('auto:') === 0) auto[id.slice(5)] = r.v;
+    else if (id.indexOf('plan:') === 0) plan[id.slice(5)] = r.v;
+    else if (id.indexOf('man:') === 0) { rows.push([r.d, r.i, id, r.e]); anyMan = true; }
+    else if (id.indexOf('od:') === 0) ovr.deleted.push(id.slice(3));
+    else if (id.indexOf('oe:') === 0) ovr.edited[id.slice(3)] = r.v;
+  }
+  rows.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] - b[1]) || (a[2] < b[2] ? -1 : 1); });
+  var man = {}; rows.forEach(function (x) { (man[x[0]] = man[x[0]] || []).push(x[3]); });
+  if (pkg !== null && pkg !== get(K.pkg)) set(K.pkg, pkg);
+  set(K.auto, JSON.stringify(auto)); set(K.plan, JSON.stringify(plan));
+  if (anyMan || get(K.man) !== null) set(K.man, JSON.stringify(man));
+  if (ovr.deleted.length || Object.keys(ovr.edited).length || get(K.ovr) !== null) set(K.ovr, JSON.stringify(ovr));
+  seen = get(K.man) + '|' + get(K.ovr);
+  render();
+}
+
+// ---------- running the tracker ----------
+// The tracker was laid out for a desk. On a narrow screen this adds a slide-in menu for
+// its views, a Log entry button within thumb reach, and room for its tables to scroll.
+// It only adds; nothing in the tracker itself is changed, and a wide screen is untouched.
+var PHONE = [
+  '<style id="tt-phone">',
+  '#tt-views,#tt-log,#tt-shade{display:none}',
+  '@media (max-width:760px){',
+  ' body{display:block;height:100vh;overflow:hidden}',
+  ' #sidebar{position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);min-width:0;z-index:90;transform:translateX(-104%);transition:transform .2s ease;box-shadow:var(--shadow-md)}',
+  ' body.tt-nav #sidebar{transform:none}',
+  ' body.tt-nav #tt-shade{display:block;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(28,27,24,.45);z-index:80}',
+  ' #main{height:100vh;width:100%}',
+  ' .topbar{padding:0 10px;gap:8px;overflow-x:auto}',
+  ' .topbar .legend-pill,.topbar>span,.topbar .spacer{display:none}',
+  ' .topbar-title,.topbar-date{white-space:nowrap}',
+  ' .topbar-title{font-size:12px}',
+  ' #tt-views{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;color:var(--text)}',
+  ' .content{padding:12px 10px 92px;overflow:auto;-webkit-overflow-scrolling:touch}',
+  ' .summary-row{grid-template-columns:1fr 1fr;gap:8px}',
+  ' .day-row{grid-template-columns:58px 1fr 1fr}',
+  ' .day-label-col{padding:10px 8px}.day-col{padding:10px 8px;min-width:0}',
+  ' .content table{min-width:540px}',
+  ' .modal{width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;padding:20px}',
+  ' .modal input,.modal select{font-size:16px}',
+  ' #tt-log{display:block;position:fixed;right:14px;bottom:16px;z-index:70;background:var(--amber-fill,#F5BC2F);color:#1C1B18;border:0;border-radius:999px;padding:13px 20px;font:inherit;font-size:14px;font-weight:700;box-shadow:var(--shadow-md);cursor:pointer}',
+  '}',
+  '</style>',
+  '<div id="tt-shade"></div>',
+  '<button id="tt-log" type="button">+ Log entry</button>',
+  '<script>(function(){',
+  ' var tb=document.querySelector(".topbar"),sb=document.getElementById("sidebar"),sh=document.getElementById("tt-shade");if(!tb||!sb)return;',
+  ' var b=document.createElement("button");b.id="tt-views";b.type="button";b.className="arr-btn";b.textContent="\u2630 Views";',
+  ' b.onclick=function(){document.body.classList.toggle("tt-nav")};tb.insertBefore(b,tb.firstChild);',
+  ' sh.onclick=function(){document.body.classList.remove("tt-nav")};',
+  ' sb.addEventListener("click",function(e){if(e.target.closest("button,[onclick]"))document.body.classList.remove("tt-nav")});',
+  ' document.getElementById("tt-log").onclick=function(){if(typeof openAddModal==="function")openAddModal("manual")};',
+  '})();<\/script>'
+].join('\n');
+function withPhone(pkg) { var i = pkg.lastIndexOf('</body>'); return i < 0 ? pkg + PHONE : pkg.slice(0, i) + PHONE + pkg.slice(i); }
+var wantRender = false;
+function typing() {
+  try { var a = $('frame').contentDocument && $('frame').contentDocument.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); } catch (e) { return false; }
+}
+function render() {
+  var pkg = get(K.pkg);
+  if (!pkg) { paint(); return; }
+  // Never redraw under someone's fingers: wait until they have finished typing.
+  if (!$('frame').hidden && typing()) { wantRender = true; return; }
+  wantRender = false;
+  window.__TT_AUTO = json(K.auto, {}); window.__TT_PLAN = json(K.plan, {});
+  $('frame').srcdoc = withPhone(pkg);
+  $('frame').hidden = false; $('screen').hidden = true;
+  paint();
+}
+setInterval(function () { if (wantRender && !typing()) render(); }, 1500);
+
+// The tracker saves manual entries and corrections to this browser. Notice and sync them.
+var seen = get(K.man) + '|' + get(K.ovr);
+function noticeSaves() { var now = get(K.man) + '|' + get(K.ovr); if (now !== seen) { seen = now; DarSync.touch(); } }
+window.addEventListener('storage', function (e) { if (e.key === K.man || e.key === K.ovr) noticeSaves(); });
+setInterval(noticeSaves, 2000);
+
+// ---------- screens ----------
+var S = { mode: 'off', status: 'idle', pending: 0, last: 0, msg: '', email: '' }, firstSync = false, busy = false, err = '';
+function when(ms) { var d = new Date(ms), t = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? 'today at ' + t : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' at ' + t; }
+function summary() {
+  if (S.mode === 'off') return ['bad', 'Not set up'];
+  if (S.mode === 'signedout') return ['', 'Signed out'];
+  if (S.status === 'syncing') return ['wait', 'Syncing…'];
+  if (S.status === 'offline') return ['wait', 'Offline' + (S.pending ? '. ' + S.pending + ' to send when you are back online' : '')];
+  if (S.status === 'error') return ['bad', 'Sync problem. Saved on this device'];
+  if (S.pending) return ['wait', S.pending + ' waiting to sync'];
+  return S.last ? ['ok', 'Synced ' + when(S.last)] : ['wait', 'Signed in'];
+}
+function paint() {
+  var sm = summary(), has = !!get(K.pkg), auto = json(K.auto, {});
+  $('dot').className = sm[0];
+  $('st').textContent = sm[1] + (has && S.mode === 'ready' ? ' · logged to ' + nice(last(auto)) : '');
+  $('b-menu').hidden = S.mode !== 'ready';
+  $('b-file').hidden = !(S.mode === 'ready' && canPoint && has && fileState === 'ask');
+  $('b-file').className = 'btn hot';
+  var p = $('panel'), show = function (h) { $('frame').hidden = true; $('screen').hidden = false; p.innerHTML = h; };
+  if (S.mode === 'off') return show('<h1>Time Tracker</h1><p>This copy is not connected to a database yet.</p>');
+  if (S.mode === 'signedout') {
+    var em = $('si-email'), pw = $('si-pw');
+    show('<h1>Time Tracker</h1><p>Sign in to load your tracker.</p><form id="si"><input type="email" id="si-email" placeholder="Email" autocomplete="username" autocapitalize="none" required value="' + esc(em ? em.value : '') + '">' +
+      '<input type="password" id="si-pw" placeholder="Password" autocomplete="current-password" required value="' + esc(pw ? pw.value : '') + '">' +
+      '<button class="big"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Signing in…' : 'Sign in') + '</button></form><div class="err">' + esc(err || S.msg || '') + '</div>');
+    $('si').onsubmit = function (ev) { ev.preventDefault(); busy = true; err = ''; var e = $('si-email').value, w = $('si-pw').value; paint();
+      DarSync.signIn(e, w).then(function (m) { busy = false; err = m; paint(); }); };
+    return;
+  }
+  if (has) { if ($('frame').hidden) render(); return; }
+  if (!firstSync) return show('<h1>Time Tracker</h1><p>Loading your tracker…</p><div class="err">' + esc(S.status === 'error' ? S.msg : '') + '</div>');
+  show('<h1>Set up the tracker</h1><p>Nothing is in the database yet. On your Mac, choose the tracker file (Documents, Claude, Tracker, itsm-parallel-tracker.html). It is only read, never changed.</p>' +
+    '<button class="big" id="first-file">Choose the tracker file</button>' +
+    '<p style="margin-top:16px">On a phone? Do this on the Mac first. The phone then fills in by itself.</p>');
+  $('first-file').onclick = updateFromFile;
+}
+function facts() {
+  var auto = json(K.auto, {}), plan = json(K.plan, {}), man = json(K.man, {}), ovr = json(K.ovr, { deleted: [], edited: {} }), fl = +get(K.loaded);
+  $('facts').innerHTML = 'Signed in as ' + esc(S.email) + '<br>' + esc(summary()[1]) + '<br>' +
+    'Auto: ' + count(auto) + ' entries over ' + days(auto).length + ' days, to ' + esc(nice(last(auto))) + '<br>' +
+    'Manual: ' + count(man) + ' entries · Corrections: ' + (ovr.deleted.length + Object.keys(ovr.edited).length) + '<br>' +
+    'Planned: ' + count(plan) + ' meetings, to ' + esc(nice(last(plan))) + '<br>' +
+    (fl ? 'Tracker file last read on this device ' + esc(when(fl)) : 'Tracker file not yet read on this device') +
+    (fileState === 'auto' ? '<br>This computer reads the file by itself when you open the app.' : '') +
+    (fileWarn ? '<br><span style="color:var(--warn)">' + esc(fileWarn) + '</span>' : '') +
+    (S.msg ? '<br><span style="color:var(--bad)">' + esc(S.msg) + '</span>' : '');
+}
+
+$('b-menu').onclick = function () { facts(); $('menu').showModal(); };
+$('m-close').onclick = function () { $('menu').close(); };
+$('b-file').onclick = updateFromFile;
+$('m-file').onclick = function () { $('menu').close(); updateFromFile(); };
+$('m-old').onclick = function () { $('menu').close(); $('pick-json').value = ''; $('pick-json').click(); };
+$('m-sync').onclick = function () { $('menu').close(); DarSync.sync(); };
+$('m-out').onclick = function () { if (confirm('Sign out? The tracker stays on this device and stops syncing until you sign in again.')) { $('menu').close(); DarSync.signOut(); } };
+$('pick-html').onchange = function () { if (this.files[0]) useFile(this.files[0], false); };
+$('pick-json').onchange = function () { if (this.files[0]) useOldState(this.files[0]); };
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') quietFileCheck(); });
+
+DarSync.start({
+  app: 'itsm', incremental: true, read: read, write: write,
+  onStatus: function (s) {
+    var was = S.mode; S = s;
+    if (s.mode === 'ready' && (s.status === 'ok' || s.status === 'error' || s.status === 'offline')) { if (!firstSync) { firstSync = true; quietFileCheck(); } }
+    if (s.mode !== 'ready') firstSync = false;
+    paint();
+  }
+});
+paint();
+window.__TT = { read: read, write: write, parseTracker: parseTracker, applyTracker: applyTracker, useFile: useFile };
+})();
+</script>
+</body>
+</html>
