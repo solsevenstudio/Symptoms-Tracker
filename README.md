@@ -1,2 +1,26 @@
-# Symptoms-Tracker
-Tracking pain in my side
+# Daily Log
+
+A private daily log. One entry a day, saved on the device first, then kept the same on every
+device you sign in on.
+
+## Turning on sync, once
+
+1. In Supabase, create a project for your personal apps (not the Race HQ one). Region: London.
+2. SQL Editor: paste all of `supabase/schema.sql`, run it. The same file serves Follow The Bear and the time tracker.
+3. Authentication, Users, Add user: your email and a password, with Auto Confirm User ticked.
+4. Authentication, Sign In / Providers: turn off "Allow new users to sign up".
+5. Authentication, URL Configuration: add this app's address to Redirect URLs.
+6. Project Settings, API: copy the Project URL and the publishable key into `config.js`.
+
+Then open the app, Data, Sync across devices, and sign in. Do the phone that holds your log first.
+With `config.js` empty the log works as before, on one device only.
+
+## Putting it on a home screen or Dock
+
+- iPhone: open in Safari, Share, Add to Home Screen.
+- Mac: open in Safari, File, Add to Dock. In Chrome, the install icon in the address bar.
+
+## How sync settles a clash
+
+Each day is one record. If the same day is changed on two devices, the later change wins.
+Deleting marks the record as deleted but keeps its contents in the database, so it can be recovered.
