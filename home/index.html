@@ -237,7 +237,7 @@ function work(today) {
   return Promise.all([
     rows(recs('itsm').like('id', 'auto:%').order('id', { ascending: false }).limit(70)),   // the latest 70 logged days, by prefix (see the note in bear())
     q(function (x) { return x.like('id', 'man:%').gte('data->>d', from); }),
-    q(function (x) { return x.or('id.like.od:%,id.like.oe:%'); }),
+    q(function (x) { return x.like('id', 'o_:%'); }),   // od:… and oe:… (auto entries removed or corrected)
     rows(recs('itsm').like('id', 'auto:%').order('id', { ascending: false }).limit(1)),
     clientNames()
   ]).then(function (a) {
@@ -315,7 +315,7 @@ function load() {
   ['c-diary', 'c-health', 'c-rest', 'c-train', 'c-work', 'c-hq'].forEach(function (id) { if (!$(id).innerHTML) $(id).innerHTML = '<div class="empty">Loading…</div>'; });
   $('stamp').textContent = 'Refreshing…';
   return Promise.all([diary(today), health(today), bear(today), work(today), hq(today)]).then(function () {
-    $('stamp').textContent = 'Read at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '. This page only reads; nothing here changes your apps.';
+    $('stamp').textContent = 'Version 5. Read at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '. This page only reads; nothing here changes your apps.';
   });
 }
 function show(session) {
