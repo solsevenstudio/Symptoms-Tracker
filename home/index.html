@@ -15,7 +15,7 @@
 <style>
   /* One column on a phone, a grid on a desk. Each card is one app, in that app's colour. */
   :root{--bg:#101011;--card:#19191b;--line:#2a2a2d;--text:#eceae4;--mut:#8f8c84;--dim:#5d5b56;
-    --health:#4a9c6d;--bear:#E05A00;--work:#F5BC2F;--rest:#7aa7d9;
+    --health:#4a9c6d;--bear:#E05A00;--work:#F5BC2F;--rest:#7aa7d9;--diary:#b9a6e8;
     --good:#4a9c6d;--warn:#d6a03a;--bad:#cf5a52}
   *,*::before,*::after{box-sizing:border-box}
   html,body{margin:0}
@@ -65,6 +65,18 @@
   .hbar .n{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12.5px}
   .meter{height:10px;background:#232326;border-radius:6px;overflow:hidden;margin-top:10px}
   .meter b{display:block;height:100%;background:var(--c);border-radius:6px}
+  .ev{display:grid;grid-template-columns:88px 10px 1fr;gap:9px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+  .ev:first-child{border-top:0}
+  .ev .tm{color:var(--mut);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ev .dt{width:8px;height:8px;border-radius:50%;background:var(--mut);align-self:center}
+  .ev .tt{min-width:0;overflow-wrap:anywhere}
+  .ev.past{opacity:.45}
+  .ev .cl{color:var(--bad);font-size:11px;font-weight:700;margin-left:6px;white-space:nowrap}
+  .cat-itsm{background:#59b7e8!important}.cat-sol{background:#8a8cf0!important}.cat-ally{background:#e58bb8!important}
+  .cat-bsi{background:#e3b341!important}.cat-bowel{background:#5fbf7f!important}.cat-personal{background:#b9a6e8!important}
+  .days{display:grid;gap:0 28px;grid-template-columns:1fr}
+  @media (min-width:860px){.days{grid-template-columns:1fr 1fr}}
+  .ban{border:1px solid var(--warn);color:var(--text);border-radius:9px;padding:8px 11px;font-size:13px;margin-bottom:10px}
   h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:16px 0 0}
   .empty{color:var(--mut);font-size:13px}
   .err{color:var(--bad);font-size:12.5px;margin-top:8px}
@@ -87,6 +99,7 @@
   <div id="app" hidden>
     <header><div><h1 id="hello"></h1><div class="sub" id="lede"></div></div><button class="btn" id="refresh">Refresh</button></header>
     <div class="grid">
+      <section class="card wide" style="--c:var(--diary)" id="c-diary"></section>
       <section class="card" style="--c:var(--health)" id="c-health"></section>
       <section class="card" style="--c:var(--rest)" id="c-rest"></section>
       <section class="card" style="--c:var(--bear)" id="c-train"></section>
@@ -143,6 +156,27 @@ function health(today) {
     h += '<div class="note">' + (lastDay ? 'Last entry ' + esc(ago(lastDay, today)) + '. Scores are 0 (none) to 5.' : 'Nothing logged yet.') + '</div>';
     $('c-health').innerHTML = h;
   }).catch(function (e) { fail('c-health', 'Health', L.log, e); });
+}
+
+// ---------- diary: both calendars, merged by a scheduled Claude job ----------
+// Calendars can only be read through Claude, so a small job posts the next few days here.
+function diary(today) {
+  return rows(recs('home').eq('id', 'diary').limit(1)).then(function (rs) {
+    var f = rs[0] && rs[0].data, h = head('Diary');
+    if (!f || !Array.isArray(f.events)) { $('c-diary').innerHTML = h + '<div class="empty">No diary yet. It fills in after the next calendar refresh.</div>'; return; }
+    var now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    var on = function (d) { return f.events.filter(function (e) { return e.d === d; }).sort(function (a, b) { return (a.allDay ? '' : a.s || '') < (b.allDay ? '' : b.s || '') ? -1 : 1; }); };
+    var row = function (e, d) { var past = d === today && !e.allDay && e.e && e.e <= hm;
+      return '<div class="ev' + (past ? ' past' : '') + '"><span class="tm">' + (e.allDay ? 'All day' : esc((e.s || '') + (e.e ? '–' + e.e : ''))) + '</span><span class="dt cat-' + esc(String(e.cat || '').replace(/[^a-z]/g, '')) + '"></span><span class="tt">' + esc(e.t || '(no title)') + (e.clash ? '<span class="cl">CLASH</span>' : '') + '</span></div>'; };
+    var block = function (d, label) { var es = on(d); return '<div><h3 style="margin-top:6px">' + label + ' · ' + esc(short(d)) + '</h3>' + (es.length ? es.map(function (e) { return row(e, d); }).join('') : '<div class="empty" style="padding:6px 0">Nothing in the diary.</div>') + '</div>'; };
+    (f.notes || []).slice(0, 3).forEach(function (n) { h += '<div class="ban">' + esc(n) + '</div>'; });
+    h += '<div class="days">' + block(today, 'Today') + block(add(today, 1), 'Tomorrow') + '</div>';
+    var later = []; for (var i = 2; i <= 6; i++) { var d = add(today, i), n = on(d).length; if (d <= (f.to || d)) later.push(dow(d) + ' ' + n); }
+    var age = f.made_at ? (Date.now() - Date.parse(f.made_at)) / 36e5 : 999, stale = age > 20 || !f.to || f.to < add(today, 1);
+    h += '<div class="note' + (stale ? ' warn' : '') + '">' + (later.length ? 'Then: ' + esc(later.join(' · ')) + ' events. ' : '') +
+      (f.made_at ? 'Calendars read ' + esc(new Date(f.made_at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })) + '.' : '') + (stale ? ' That is getting old; the refresh may have missed a run.' : '') + '</div>';
+    $('c-diary').innerHTML = h;
+  }).catch(function (e) { fail('c-diary', 'Diary', '', e); });
 }
 
 // ---------- recovery and training: what Follow The Bear holds ----------
@@ -275,9 +309,9 @@ function load() {
   var now = new Date(), today = iso(now);
   $('hello').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   $('lede').textContent = 'Your day, from your own apps.';
-  ['c-health', 'c-rest', 'c-train', 'c-work', 'c-hq'].forEach(function (id) { if (!$(id).innerHTML) $(id).innerHTML = '<div class="empty">Loading…</div>'; });
+  ['c-diary', 'c-health', 'c-rest', 'c-train', 'c-work', 'c-hq'].forEach(function (id) { if (!$(id).innerHTML) $(id).innerHTML = '<div class="empty">Loading…</div>'; });
   $('stamp').textContent = 'Refreshing…';
-  return Promise.all([health(today), bear(today), work(today), hq(today)]).then(function () {
+  return Promise.all([diary(today), health(today), bear(today), work(today), hq(today)]).then(function () {
     $('stamp').textContent = 'Read at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '. This page only reads; nothing here changes your apps.';
   });
 }
